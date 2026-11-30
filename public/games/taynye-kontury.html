@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Тайные контуры</title>
+<style>
+  :root{color-scheme:light;--bg:#edf2ff;--paper:#fff;--ink:#172648;--muted:#435577;--line:#c8d5eb;--grid:#dbe5f6;--plot:#f5f8ff;--accent:#4936ad;--on:#fff;--soft:#ece7ff;--bad:#a0223a;--good:#176346}
+  @media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#12182b;--paper:#1c2540;--ink:#f1f4ff;--muted:#bdcae7;--line:#536382;--grid:#32415f;--plot:#151d34;--accent:#c7baff;--on:#231747;--soft:#342953;--bad:#ff9eb1;--good:#8ae0b7}}
+  *,*::before,*::after{box-sizing:border-box}
+  [hidden]{display:none!important}
+  body{margin:0;min-height:100dvh;background:radial-gradient(ellipse at top left,var(--soft),transparent 65%),var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+  main{max-width:1050px;margin:auto}
+  header{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;margin-bottom:12px}
+  h1,h2,p{margin:0}h1{font-size:clamp(23px,4vw,38px);letter-spacing:-.035em}h2{font-size:clamp(20px,3vw,28px)}
+  button,select{font:inherit;font-weight:650;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--paper);color:var(--ink);padding:7px 12px}
+  button{cursor:pointer}.primary{background:var(--accent);border-color:var(--accent);color:var(--on)}
+  :focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+  .card{background:var(--paper);border:1px solid var(--line);border-radius:22px;padding:clamp(12px,2.5vw,24px)}
+  .eyebrow{font-size:.9rem;font-weight:750;color:var(--accent)}
+  .start{display:grid;grid-template-columns:1fr minmax(220px,.82fr);gap:24px;align-items:center;max-width:850px;margin:clamp(12px,7vh,65px) auto}
+  .intro{display:grid;gap:14px}.intro p,.muted{color:var(--muted)}
+  .intro label{display:grid;gap:4px;font-weight:650}
+  .cover{width:100%;background:var(--plot);border-radius:16px;color:var(--accent)}
+  .cover path{stroke:var(--accent);stroke-width:2;stroke-linejoin:round}
+  .game{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(240px,1fr);gap:14px;align-items:start}
+  .board-card{padding:clamp(4px,1.3vw,14px)}
+  #board{display:block;width:100%;height:auto;max-height:calc(100dvh - 115px);background:var(--plot);border-radius:15px;cursor:crosshair;touch-action:manipulation}
+  .grid{stroke:var(--grid);fill:none}.axis{stroke:var(--muted);fill:none;stroke-width:1.6}
+  .tick{fill:var(--muted);font-size:13px;font-weight:650}
+  .outline{fill:none;stroke:var(--accent);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+  .mark{fill:var(--accent);stroke:var(--plot);stroke-width:2;pointer-events:none}
+  .point-label{fill:var(--ink);stroke:var(--plot);stroke-width:3;paint-order:stroke;font-size:13px;font-weight:750;pointer-events:none}
+  .cursor{fill:none;stroke:var(--accent);stroke-width:2;pointer-events:none}
+  .reveal{stroke:var(--ink);stroke-width:1.6;stroke-linejoin:round;animation:reveal .45s ease-out}
+  @keyframes reveal{from{opacity:0}to{opacity:1}}
+  .panel{display:grid;gap:12px}.pair{font-size:clamp(32px,5vw,55px);font-weight:800;color:var(--accent);line-height:1.1;font-variant-numeric:tabular-nums}
+  progress{width:100%;height:10px;accent-color:var(--accent)}
+  #feedback{min-height:2.9em;color:var(--muted)}#feedback.bad{color:var(--bad)}#feedback.good{color:var(--good)}
+  .actions{display:flex;gap:8px;flex-wrap:wrap}
+  .palette{display:flex;gap:6px;flex-wrap:wrap}
+  .swatch{width:44px;padding:4px}
+  .swatch span{display:block;height:24px;border-radius:6px;background:var(--swatch);border:1px solid var(--muted)}
+  .swatch[aria-pressed="true"]{outline:2px solid var(--accent);outline-offset:1px}
+  .paint-area{fill:transparent;pointer-events:all;cursor:crosshair}
+  .paint-outline{stroke:var(--good);stroke-width:5}
+  dialog{max-width:min(460px,calc(100% - 24px));color:var(--ink);background:var(--paper)}
+  dialog::backdrop{background:#080e235c}
+  dialog p{margin:10px 0 16px}
+  @media(max-width:700px){
+    .game,.start{grid-template-columns:1fr}
+    .panel{order:-1;gap:6px}.board-card{padding:4px}
+    .cover{max-height:200px}.start{gap:12px}
+    #board{max-height:none}
+  }
+  @media(prefers-reduced-motion:reduce){.reveal{animation:none}}
+</style>
+</head>
+<body>
+<main>
+  <header><h1>Тайные контуры</h1><button id="menu" hidden>К рисункам</button></header>
+  <section class="card start" id="welcome" aria-labelledby="intro-title">
+    <div class="intro">
+      <p class="eyebrow">Метод координат · 5 класс</p>
+      <h2 id="intro-title">Что спрятано на сетке?</h2>
+      <p>Отметь точки по координатам, соедини их по порядку и закрась каждую замкнутую область.</p>
+      <label>Сложность
+        <select id="difficulty">
+          <option value="0">Лёгкое</option>
+          <option value="1">Среднее</option>
+          <option value="2">Сложное</option>
+        </select>
+      </label>
+      <label>Какой рисунок открыть?
+        <select id="drawing"></select>
+      </label>
+      <button class="primary" id="startBtn">Начать рисовать</button>
+    </div>
+    <svg class="cover" viewBox="0 0 260 202" aria-hidden="true">
+      <defs><pattern id="cover-grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" style="stroke:var(--grid);stroke-width:1"/></pattern></defs>
+      <rect width="260" height="202" fill="url(#cover-grid)"/>
+      <path d="M40 30V160H230M60 120 100 80 140 100" fill="none"/>
+      <g fill="var(--accent)"><circle cx="60" cy="120" r="5"/><circle cx="100" cy="80" r="5"/><circle cx="140" cy="100" r="5"/></g>
+      <g fill="var(--ink)" font-size="16" font-weight="650"><text x="52" y="145">1</text><text x="93" y="69">2</text><text x="134" y="89">3</text><text x="171" y="63">(7; 5)</text></g>
+    </svg>
+  </section>
+  <section class="game" id="game" hidden aria-label="Рисование по координатам">
+    <div class="card board-card">
+      <svg id="board" viewBox="0 0 544 456" tabindex="0" role="group" aria-label="Координатная сетка" aria-describedby="keys">
+        <g id="grid" aria-hidden="true"></g><g id="picture" aria-hidden="true"></g><g id="pointer" aria-hidden="true"></g>
+      </svg>
+    </div>
+    <div class="card panel">
+      <p class="eyebrow" id="stage"></p>
+      <h2 id="prompt" aria-live="polite"></h2>
+      <div class="pair" id="target"></div>
+      <div><p id="progress-label" class="muted"></p><progress id="progress" aria-label="Готовые контуры"></progress></div>
+      <p id="feedback" role="status"></p>
+      <div id="palette" class="palette" role="group" aria-label="Цвет заливки" hidden></div>
+      <button id="keyboard-fill" hidden>Залить выделенную область</button>
+      <div class="actions"><button id="help">Подсказка</button><button class="primary" id="next" hidden>Следующий рисунок</button></div>
+      <p class="muted" id="keys">Мышь, касание или стрелки и Enter на сетке.</p>
+      <span id="cursor-label" class="sr-only" role="status" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+    </div>
+  </section>
+</main>
+<dialog class="card" id="pause" aria-labelledby="pause-title">
+  <h2 id="pause-title">Пауза</h2><p>Рисунок сохранён, пока открыта эта страница.</p>
+  <button class="primary" id="resume">Продолжить</button>
+</dialog>
+<script>
+// Каждая строка — отдельный замкнутый контур. Порядок задаёт слои заливки.
+const drawings = [
+  { name: 'Корабль под парусами', layers: [
+    ['#f6b353', '10,10 12,9 11,7 9,8'],
+    ['#8ddce3', '6,9 6,4 2,4 2,5'],
+    ['#b1a1ff', '7,9 10,5 10,4 7,4'],
+    ['#ee8c90', '0,4 11,4 10,2 9,1 2,1 1,2']
+  ]},
+  { name: 'Воздушный змей', layers: [
+    ['#ef927b', '6,4 8,3 6,2 7,1 5,0 4,1 5,2 6,3'],
+    ['#a6a1ef', '6,10 6,4 2,7'],
+    ['#8cd8d6', '6,10 10,7 6,4']
+  ]},
+  { name: 'Рыбка', layers: [
+    ['#ae9ef0', '9,5 12,8 12,2'],
+    ['#ffc474', '0,5 2,7 5,8 8,7 10,5 8,3 5,2 2,3'],
+    ['#694767', '2,5 3,6 4,5 3,4']
+  ]},
+  { name: 'Ракета', layers: [
+    ['#ffbf62', '5,3 7,3 7,2 6,0 5,2'],
+    ['#f5819c', '4,5 2,3 2,2 4,2 5,3'],
+    ['#f5819c', '8,5 10,3 10,2 8,2 7,3'],
+    ['#aba2ff', '6,10 7,9 8,7 8,5 7,3 5,3 4,5 4,7 5,9'],
+    ['#98e3ee', '6,8 7,7 7,6 6,5 5,6 5,7']
+  ]},
+  { name: 'Домик с трубой', layers: [
+    ['#ad8999', '8,8 8,10 10,10 10,7'],
+    ['#ffc986', '2,6 10,6 10,1 2,1'],
+    ['#dc7883', '0,6 6,10 12,6'],
+    ['#a59aef', '5,1 5,4 7,4 7,1'],
+    ['#8ed8e8', '3,3 3,5 4,5 4,3']
+  ]},
+  { name: 'Подводная лодка', layers: [
+    ['#b4a4f3', '4,6 4,8 6,8 6,10 9,10 9,9 7,9 7,6'],
+    ['#f1967d', '0,3 0,7 3,5'],
+    ['#ffc77c', '2,4 3,6 5,7 9,7 11,6 12,5 12,4 10,2 4,2'],
+    ['#8de0e1', '5,5 6,6 7,5 6,4'],
+    ['#8de0e1', '8,5 9,6 10,5 9,4']
+  ]},
+  { name: 'Лисёнок', layers: [
+    ['#df7435', '2,8 3,10 5,8 7,8 9,10 10,8 10,6 12,5 11,3 8,2 6,1 4,2 1,3 0,5 2,6'],
+    ['#ffbb79', '3,9 4,8 3,7'],
+    ['#ffbb79', '9,9 9,7 8,8'],
+    ['#ffe5bd', '0,5 2,5 4,4 6,3 8,4 10,5 12,5 11,3 8,2 6,1 4,2 1,3'],
+    ['#694767', '3,6 4,6 4,5'],
+    ['#694767', '8,6 9,6 8,5']
+  ]},
+  { name: 'Робот', layers: [
+    ['#ef8f8f', '5,8 5,9 4,9 4,10 8,10 8,9 7,9 7,8'],
+    ['#baa2f1', '2,8 10,8 11,7 11,4 10,3 2,3 1,4 1,7'],
+    ['#8ce0d9', '3,3 9,3 10,2 10,0 2,0 2,2'],
+    ['#644779', '3,6 4,7 5,6 4,5'],
+    ['#644779', '7,6 8,7 9,6 8,5'],
+    ['#f8c374', '5,4 5,5 7,5 7,4'],
+    ['#f8c374', '5,1 6,2 7,1 6,0']
+  ]},
+  { name: 'Паровоз', layers: [
+    ['#bd91be', '8,5 8,9 10,9 10,5'],
+    ['#8ddad9', '0,3 0,9 4,9 5,8 5,6 10,6 12,5 12,3'],
+    ['#f9c078', '1,6 1,8 3,8 4,7 4,6'],
+    ['#ef8b7e', '4,3 4,5 12,5 12,3'],
+    ['#745b9f', '0,2 1,3 3,3 4,2 4,1 3,0 1,0 0,1'],
+    ['#745b9f', '5,2 6,3 7,2 7,1 6,0 5,1'],
+    ['#745b9f', '9,2 10,3 11,2 11,1 10,0 9,1']
+  ]}
+].map(({name, layers}) => ({
+  name,
+  layers: layers.map(([color, path]) => ({color, points: path.split(' ').map(pair => pair.split(',').map(Number))}))
+}));
+
+const $ = id => document.getElementById(id);
+const board = $('board');
+const step = 40, left = 36, bottom = 424, maxX = 12, maxY = 10;
+const pos = ([x,y]) => [left + x * step, bottom - y * step];
+const pair = ([x,y]) => '(' + x + '; ' + y + ')';
+const same = ([x,y], [u,v]) => x === u && y === v;
+const coords = points => points.map(p => pos(p).join(',')).join(' ');
+const node = (tag, attrs, text) => {
+  const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [attr, value] of Object.entries(attrs)) el.setAttribute(attr, value);
+  if (text !== undefined) el.textContent = text;
+  return el;
+};
+const dot = (point, kind, radius) => {
+  const [cx,cy] = pos(point);
+  return node('circle',{cx,cy,r:radius,class:kind});
+};
+
+for (let i = 0; i <= maxX; i++) {
+  const [x,y] = pos([i,0]);
+  $('grid').append(node('path',{d:'M'+x+' 24V'+y,class:'grid'}),node('text',{x,y:445,'text-anchor':'middle',class:'tick'},i));
+}
+for (let i = 1; i <= maxY; i++) {
+  const [x,y] = pos([0,i]);
+  $('grid').append(node('path',{d:'M'+x+' '+y+'H516',class:'grid'}),node('text',{x:25,y:y+4,'text-anchor':'end',class:'tick'},i));
+}
+$('grid').append(node('path',{d:'M36 16V424H526',class:'axis'}), node('text',{x:42,y:17,class:'tick'},'Y'), node('text',{x:529,y:421,class:'tick'},'X'));
+
+let state;
+function start(index) {
+  state = {index, drawing:drawings[index], layer:0, phase:'points', step:0, cursor:[0,0], errors:0, color:null, fills:[]};
+  $('keyboard-fill').hidden = true;
+  $('welcome').hidden = true;
+  $('game').hidden = false;
+  $('menu').hidden = false;
+  say('');
+  render();
+}
+function say(text, kind = '') {
+  $('feedback').textContent = text;
+  $('feedback').className = kind;
+}
+function selection() {
+  const points = state.drawing.layers[state.layer].points;
+  return points[state.step % points.length];
+}
+function submit(point) {
+  if (!state || !['points','join'].includes(state.phase) || $('pause').open || $('game').hidden) return;
+  const expected = selection();
+  if (!same(point, expected)) {
+    state.errors++;
+    const [x,y] = expected;
+    let message;
+    if (state.phase === 'join') message = 'Выбери вершину № ' + (state.step % state.drawing.layers[state.layer].points.length + 1) + '. Порядок важен.';
+    else if (same(point, [y,x])) message = 'Ты поменял координаты местами. Сначала X = ' + x + ' по горизонтали, затем Y = ' + y + ' по вертикали.';
+    else if (point[0] !== x && point[1] !== y) message = 'Выбрана ' + pair(point) + '. Проверь обе координаты: столбец ' + x + ', высота ' + y + '.';
+    else if (point[0] !== x) message = 'Высота верная. Найди столбец X = ' + x + '.';
+    else message = 'Столбец верный. Найди высоту Y = ' + y + '.';
+    say(message,'bad');
+    return;
+  }
+  const length = state.drawing.layers[state.layer].points.length;
+  state.step++;
+  say('');
+  if (state.phase === 'points' && state.step === length) {
+    state.layer++;
+    state.step = 0;
+    if (state.layer === state.drawing.layers.length) {
+      state.phase = 'join';
+      state.layer = 0;
+      say('Все точки готовы. Начни с вершины № 1 первого контура.','good');
+    } else {
+      say('Точки контура готовы. Отметь точки следующего.','good');
+    }
+  } else if (state.phase === 'join' && state.step > length) {
+    state.layer++;
+    state.step = 0;
+    state.phase = state.layer === state.drawing.layers.length ? 'paint' : 'join';
+    if (state.phase === 'join') say('Контур готов. Начни следующий с вершины № 1.','good');
+    else {
+      say('Все контуры замкнуты. Выбери цвет и нажми внутри выделенной области.','good');
+      initPalette();
+      $('palette').firstElementChild.focus();
+    }
+  }
+  render();
+}
+const colors = [
+  ['Лиловый','#ad9af2'],['Бирюзовый','#86deda'],['Жёлтый','#ffd078'],
+  ['Оранжевый','#ed955c'],['Розовый','#ef9cad'],['Тёмно-фиолетовый','#69517a']
+];
+function initPalette() {
+  $('palette').hidden = false;
+  $('palette').replaceChildren(...colors.map(([name,color]) => {
+    const button = document.createElement('button');
+    const sample = document.createElement('span');
+    sample.style.setProperty('--swatch',color);
+    button.className = 'swatch';
+    button.setAttribute('aria-label',name);
+    button.setAttribute('aria-pressed','false');
+    button.append(sample);
+    button.onclick = () => {
+      state.color = color;
+      for (const swatch of $('palette').children) swatch.setAttribute('aria-pressed',String(swatch === button));
+      say('Выбран цвет «' + name + '». Нажми внутри выделенной области.');
+    };
+    return button;
+  }));
+}
+function fillRegion() {
+  if (!state || state.phase !== 'paint' || $('pause').open || $('game').hidden) return;
+  if (!state.color) { say('Сначала выбери цвет в палитре.','bad'); return; }
+  state.fills.push(state.color);
+  const done = state.fills.length === state.drawing.layers.length;
+  if (done) state.phase = 'done';
+  say(done ? 'Все области закрашены!' : 'Выбери цвет или закрась следующую область тем же цветом.','good');
+  render();
+  if (done) $('next').focus();
+}
+function render() {
+  const {drawing, layer, phase, step: done} = state;
+  const allDone = phase === 'done';
+  const painting = phase === 'paint';
+  const caption = phase === 'points' ? '1 · Точки' : '2 · Линии';
+  $('stage').textContent = allDone ? 'Тайна раскрыта!' : painting ? '3 · Заливка' : caption + ' · Контур ' + (layer + 1) + ' из ' + drawing.layers.length;
+  $('progress').max = drawing.layers.length;
+  $('progress').value = painting ? state.fills.length : layer;
+  const progressName = painting || allDone ? 'Закрашено областей' : phase === 'points' ? 'Нанесены точки контуров' : 'Замкнуто контуров';
+  $('progress').setAttribute('aria-label',progressName);
+  $('progress-label').textContent = progressName + ': ' + (painting || allDone ? state.fills.length : layer) + ' из ' + drawing.layers.length;
+  $('target').hidden = allDone;
+  $('help').hidden = allDone || painting;
+  $('palette').hidden = !painting;
+  $('keyboard-fill').hidden = !painting;
+  $('next').hidden = !allDone;
+  $('keys').hidden = allDone || painting;
+  const art = $('picture');
+  art.replaceChildren();
+  drawing.layers.slice(0, layer).forEach(({points},index) => {
+    if (phase === 'points') {
+      points.forEach(p => art.append(dot(p,'mark',3.5)));
+      return;
+    }
+    const color = state.fills[index];
+    art.append(node('polygon',{points:coords(points),fill:color ?? 'none',class:color ? 'reveal' : 'outline'}));
+  });
+  if (allDone) {
+    $('prompt').textContent = drawing.name;
+  } else if (painting) {
+    const index = state.fills.length;
+    const points = coords(drawing.layers[index].points);
+    const hit = node('polygon',{points,class:'paint-area'});
+    hit.addEventListener('click',event => { event.stopPropagation(); fillRegion(); });
+    art.append(node('polygon',{points,fill:'none',class:'outline paint-outline','stroke-dasharray':'7 4'}),hit);
+    $('prompt').textContent = 'Закрась выделенную область';
+    $('target').textContent = 'Область ' + (index + 1);
+  } else {
+    const {points} = drawing.layers[layer];
+    if (phase === 'points') {
+      $('prompt').textContent = 'Поставь точку ' + (done + 1) + ' из ' + points.length;
+      $('target').textContent = pair(selection());
+      points.slice(0,done).forEach(p => art.append(dot(p,'mark',4)));
+    } else {
+      const number = done % points.length + 1;
+      $('prompt').textContent = !done ? 'Начни соединять' : done === points.length ? 'Замкни контур' : 'Продолжи контур';
+      $('target').textContent = 'Точка ' + number;
+      if (done > 1) art.append(node('polyline',{points:coords(points.slice(0,done)),class:'outline'}));
+      points.forEach((p,i) => {
+        const [x,y] = pos(p);
+        art.append(dot(p,'mark',5),node('text',{x:x+7,y:y-7,class:'point-label'},i+1));
+      });
+      if (done) art.append(dot(points[done-1],'cursor',9));
+    }
+  }
+  renderCursor();
+}
+function renderCursor() {
+  $('pointer').replaceChildren();
+  if (state && ['points','join'].includes(state.phase) && document.activeElement === board) {
+    $('pointer').append(dot(state.cursor,'cursor',12));
+    $('cursor-label').textContent = 'Указатель ' + pair(state.cursor);
+  }
+}
+
+board.addEventListener('click', event => {
+  if (state.phase === 'paint') { say('Нажми внутри области с пунктирным контуром.','bad'); return; }
+  if (state.phase === 'done') return;
+  const point = board.createSVGPoint();
+  point.x = event.clientX;
+  point.y = event.clientY;
+  const {x,y} = point.matrixTransform(board.getScreenCTM().inverse());
+  const gridPoint = [Math.round((x-left)/step),Math.round((bottom-y)/step)];
+  if (gridPoint[0] < 0 || gridPoint[0] > maxX || gridPoint[1] < 0 || gridPoint[1] > maxY) return;
+  state.cursor = gridPoint;
+  submit(gridPoint);
+  renderCursor();
+});
+board.addEventListener('focus',renderCursor);
+board.addEventListener('blur',renderCursor);
+board.addEventListener('keydown', event => {
+  if (!state || !['points','join'].includes(state.phase)) return;
+  const deltas = {ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,1],ArrowDown:[0,-1]};
+  const delta = deltas[event.key];
+  if (delta) {
+    event.preventDefault();
+    state.cursor = state.cursor.map((n,i) => Math.max(0,Math.min(n+delta[i],i ? maxY : maxX)));
+    renderCursor();
+  } else if (event.key === 'Enter' || event.key === ' ') {
+    event.preventDefault();
+    if (!event.repeat) submit(state.cursor);
+  }
+});
+function listDrawings() {
+  const first = Number($('difficulty').value)*3;
+  $('drawing').replaceChildren(...drawings.slice(first,first+3).map((drawing,i) => {
+    const option = document.createElement('option');
+    option.value = first+i;
+    option.textContent = 'Тайна № ' + (i+1) + ' · контуров: ' + drawing.layers.length;
+    return option;
+  }));
+}
+listDrawings();
+$('difficulty').onchange = listDrawings;
+$('keyboard-fill').onclick = fillRegion;
+$('startBtn').onclick = () => { start(Number($('drawing').value)); board.focus(); };
+$('next').onclick = () => {
+  const index = Math.floor(state.index/3)*3+(state.index+1)%3;
+  $('drawing').value = index;
+  start(index);
+  board.focus();
+};
+$('menu').onclick = () => {
+  $('game').hidden = true;
+  $('menu').hidden = true;
+  $('welcome').hidden = false;
+  $('drawing').focus();
+};
+$('help').onclick = () => {
+  const [x,y] = selection();
+  say(state.phase === 'points'
+    ? 'От нуля: ' + x + ' вправо, затем ' + y + ' вверх.'
+    : 'Найди вершину ' + pair([x,y]) + '. Когда дойдёшь до последней, снова выбери первую.');
+};
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && !$('game').hidden && !$('pause').open && state.phase !== 'done') {
+    event.preventDefault();
+    $('pause').showModal();
+  }
+});
+$('resume').onclick = () => $('pause').close();
+</script>
+</body>
+</html>

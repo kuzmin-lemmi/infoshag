@@ -17,6 +17,15 @@ const W = 1280, H = 800;
 const WAIT = { 'ohota-za-rasshireniyami': 9000 };
 // что сделать в игре перед снимком, чтобы на картинке был виден ход игры, а не пустое поле
 const AFTER = {
+  // Для превью собираем рисунок и вручную применяем цвета его деталей.
+  'taynye-kontury': `
+    start(4);
+    for (let i = 0; i < 120 && state.phase !== 'paint'; i++) submit(selection());
+    while (state.phase === 'paint') {
+      state.color = state.drawing.layers[state.fills.length].color;
+      fillRegion();
+    }
+    scrollTo(0, 0);`,
   // «Снайпер»: задание формата ОГЭ и точный выстрел — видны полосы частей условия
   snaiper: `cfg.level = '3'; start(); document.getElementById('shot').value = String(S.task.answer); fire(); scrollTo(0, 0);`,
   // Разбор задания 2: шаг «Программа по строкам» с тремя выведенными строками трассы

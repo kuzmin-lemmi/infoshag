@@ -1,5 +1,16 @@
 [
   {
+    "itemId": "taynye-kontury",
+    "primary": [
+      {
+        "grade": 5,
+        "lessons": [9],
+        "reason": "Построение рисунка по координатам и ручное соединение вершин."
+      }
+    ],
+    "related": []
+  },
+  {
     "itemId": "ohota-za-rasshireniyami",
     "primary": [
       {
